@@ -10,8 +10,6 @@
  const num=value=>numeric(value)?(value<0?'−':'')+Math.abs(value).toFixed(4):'—';
  const coverage=(metric,precision=1)=>metric&&numeric(metric.coverage)&&Number.isInteger(metric.hits)&&Number.isInteger(metric.n)?`${(100*metric.coverage).toFixed(precision)}% <span class="stress-count">(${metric.hits}/${metric.n})</span>`:'—';
  const td=(metric,key)=>key==='coverage'?coverage(metric):num(metric?.[key]);
- const numbered=items=>items.map((item,index)=>({...item,code:`A${String(index+1).padStart(2,'0')}`}));
- const codedLabel=item=>item.code?`${item.code} · ${item.label}`:item.label;
  const mediationFolds='Five treatment-stratified outer folds and two inner folds';
  const mediationBootstrap='95% percentile intervals from 50 whole-row bootstrap draws with fresh folds and refitting';
  const proximalBridge='Five-fold cross-fitting of proxy moments and a regularized GMM bridge. 95% percentile intervals from 50 whole-row bootstrap draws with fresh folds and refitting';
@@ -85,7 +83,12 @@
       ![result.cases,result.methods,result.settings,result.mechanisms].every(Array.isArray)||!result.mechanisms.length){
     throw Error('Invalid stress test data');
    }
-   resource.data={...result,methods:numbered(result.methods),mechanisms:numbered(result.mechanisms)};
+   const mechanisms=result.mechanisms.map((mechanism,index)=>{
+    if(/^A\d+:\s/.test(mechanism.label))return mechanism;
+    const code=`A${String(index+1).padStart(2,'0')}`;
+    return {...mechanism,label:`${code}: ${mechanism.label}`};
+   });
+   resource.data={...result,mechanisms};
    resource.status='ready';
   }).catch(err=>{
    resource.status='error';
@@ -95,19 +98,11 @@
   });
   return resource;
  }
- function name(row){
-  if(row.method==='Linear')return 'Regularized Linear';
-  if(row.method==='XGB-TD')return 'XGBoost';
-  if(row.method==='CatBoost-TD')return 'CatBoost';
-  return row.method;
- }
+ const displayLearnerNames=text=>text.replace(/\b(?:XGBoost|XGB)-TD\b/g,'XGBoost').replace(/\bCatBoost-TD\b/g,'CatBoost');
+ const methodName=label=>label==='Linear'?'Regularized Linear':displayLearnerNames(label);
  function methodEntries(config,data){
   if(data&&!config.methods)return data.methods;
-  const entries=rows.map(row=>({id:identity(row,config),label:name(row)}));
-  if(!data)return entries;
-  const reported=data.methods.filter(method=>entries.some(entry=>entry.id===method.id));
-  const unavailable=entries.filter(entry=>!reported.some(method=>method.id===entry.id));
-  return [...reported,...unavailable];
+  return rows.map(row=>({id:identity(row,config),label:row.method}));
  }
  function studyHelp(data,config){
   const {suite,mechanisms,settings,methods,pooledCases,paired}=data;
@@ -122,7 +117,7 @@
    design.push(`The all-family option pools ${pooledCases[0].n} simulated tables per setting.`);
   }
   if(paired?.length)design.push('Paired changes use the same prior draws. Positive RMSE and interval-length changes indicate an increase. Coverage changes are in percentage points.');
-  const families=mechanisms.map(({code,label,description})=>bullet(`${code} · ${label.replace(/^A\d+:\s*/, '')}`,description));
+  const families=mechanisms.map(({label,description})=>bullet(label,description));
   const scenarios=settings.map(({label,description,sampleSize})=>{
    const details=[description===label?'':description,numeric(sampleSize)?`n = ${sampleSize.toLocaleString('en-US')}`:''];
    return bullet(label,details.filter(Boolean).join(' · '));
@@ -130,7 +125,7 @@
   const configurations=methods.map(method=>{
    const notes=[method.estimator,method.folds,method.interval,method.settings,config.methodDetails?.[method.id],
     method.checkpointCount>1?`${method.checkpointCount} checkpoints`:method.checkpointCount===1?'One evaluation per table':''];
-   return bullet(codedLabel(method),notes.filter(Boolean).join(' · '));
+   return bullet(methodName(method.label),displayLearnerNames(notes.filter(Boolean).join(' · ')));
   });
   return `<div class="stress-help"><button type="button" class="stress-help-button" aria-label="Stress test settings" aria-expanded="false" aria-controls="stress-settings-panel">?</button><div class="stress-help-panel" id="stress-settings-panel" role="region" aria-label="Stress test settings" tabindex="0" hidden>${group('Study design',design.filter(Boolean).map(text=>bullet('',text)))}${group('DGP families',families)}${group('Stress scenarios',scenarios)}${group('Methods',configurations)}</div></div>`;
  }
@@ -157,9 +152,8 @@
   else if(data)description='';
   const count=data?`<span class="stress-suite-count">${esc(data.suite.totalTables.toLocaleString('en-US'))} tables · ${esc(data.suite.caseCount)} cases</span>`:'';
   const entries=methodEntries(config,data);
-  const body=entries.length?entries.map(entry=>{
-   const {id}=entry;
-   const label=codedLabel(entry);
+  const body=entries.length?entries.map(({id,label:methodLabel})=>{
+   const label=methodName(methodLabel);
    const metric=data&&id?data.summary[id]:null;
    const open=metric&&expanded===id;
    const method=metric?`<button class="stress-method-button" data-stress-method="${esc(id)}" aria-expanded="${open}">${esc(label)}<span aria-hidden="true">${open?'⌃':'⌄'}</span></button>`:esc(label);
@@ -177,7 +171,7 @@
    label:`All ${data.mechanisms.length} DGP families`
   },...data.mechanisms]:data.mechanisms;
   const mechanism=mechanisms.find(m=>m.id===selectedMechanism)||mechanisms[0];
-  const options=mechanisms.map(m=>`<option value="${esc(m.id)}"${m.id===mechanism.id?' selected':''}>${esc(m.code||m.label)}</option>`).join('');
+  const options=mechanisms.map(m=>`<option value="${esc(m.id)}"${m.id===mechanism.id?' selected':''}>${esc(m.label)}</option>`).join('');
   const cases=mechanism.id==='all'?pooledCases:data.cases;
   const caseRows=data.settings.map(setting=>{
    const item=cases.find(c=>c.settingId===setting.id&&c.mechanismId===mechanism.id);
@@ -186,7 +180,7 @@
    return `<tr><th scope="row"><button type="button" class="stress-case-button" data-stress-case="${esc(item.id)}" aria-expanded="${isOpen}">${esc(setting.label)} <span aria-hidden="true">${isOpen?'⌃':'↗'}</span></button></th><td>${td(metric,'bias')}</td><td>${td(metric,'rmse')}</td><td>${td(metric,'coverage')}</td><td>${td(metric,'meanCiLength')}</td><td>${esc(item.n)}</td></tr>${isOpen?caseDetail(data,item,setting,mechanism):''}`;
   }).join('');
   const comparisons=mechanism.id==='all'?pairedChanges(data,id,pooledCases[0].n):'';
-  return `<tr class="stress-detail-row"><td colspan="6"><div class="stress-method-detail"><div class="stress-detail-heading"><h3>${esc(codedLabel(method))} · settings</h3><label>Mechanism <select class="stress-mechanism" aria-label="Select mechanism">${options}</select></label></div><div class="stress-table-wrap"><table class="stress-table stress-cases-table"><thead><tr><th scope="col">Setting</th><th scope="col">Bias</th><th scope="col">RMSE</th><th scope="col">95% coverage</th><th scope="col">Mean CI length</th><th scope="col">Tables</th></tr></thead><tbody>${caseRows}</tbody></table></div>${comparisons}</div></td></tr>`;
+  return `<tr class="stress-detail-row"><td colspan="6"><div class="stress-method-detail"><div class="stress-detail-heading"><h3>${esc(methodName(method.label))} · settings</h3><label>Mechanism <select class="stress-mechanism" aria-label="Select mechanism">${options}</select></label></div><div class="stress-table-wrap"><table class="stress-table stress-cases-table"><thead><tr><th scope="col">Setting</th><th scope="col">Bias</th><th scope="col">RMSE</th><th scope="col">95% coverage</th><th scope="col">Mean CI length</th><th scope="col">Tables</th></tr></thead><tbody>${caseRows}</tbody></table></div>${comparisons}</div></td></tr>`;
  }
  function pairedChanges(data,id,pairLimit){
   const paired=data.paired?.filter(item=>item.method===id)||[];
@@ -197,9 +191,9 @@
  function caseDetail(data,item,setting,mechanism){
   const rows=data.methods.map(method=>{
    const metric=item.results[method.id];
-   return `<tr><th scope="row">${esc(codedLabel(method))}</th><td>${td(metric,'bias')}</td><td>${td(metric,'rmse')}</td><td>${td(metric,'coverage')}</td><td>${td(metric,'meanCiLength')}</td><td>${esc(metric?.tableCount??metric?.n??'—')}</td></tr>`;
+   return `<tr><th scope="row">${esc(methodName(method.label))}</th><td>${td(metric,'bias')}</td><td>${td(metric,'rmse')}</td><td>${td(metric,'coverage')}</td><td>${td(metric,'meanCiLength')}</td><td>${esc(metric?.tableCount??metric?.n??'—')}</td></tr>`;
   }).join('');
-  return `<tr class="stress-case-detail-row"><td colspan="6"><div class="stress-case-detail"><h4>${esc(setting.label)} · ${esc(mechanism.code||mechanism.label)}</h4><p>Sample size: ${esc(setting.sampleSize)} · ${esc(item.n)} simulated tables</p><div class="stress-table-wrap"><table class="stress-table stress-comparison-table"><thead><tr><th scope="col">Method</th><th scope="col">Bias</th><th scope="col">RMSE</th><th scope="col">95% coverage</th><th scope="col">Mean CI length</th><th scope="col">Tables</th></tr></thead><tbody>${rows}</tbody></table></div>${caseDocumentation(item.documentation)}</div></td></tr>`;
+  return `<tr class="stress-case-detail-row"><td colspan="6"><div class="stress-case-detail"><h4>${esc(setting.label)} · ${esc(mechanism.label)}</h4><p>Sample size: ${esc(setting.sampleSize)} · ${esc(item.n)} simulated tables</p><div class="stress-table-wrap"><table class="stress-table stress-comparison-table"><thead><tr><th scope="col">Method</th><th scope="col">Bias</th><th scope="col">RMSE</th><th scope="col">95% coverage</th><th scope="col">Mean CI length</th><th scope="col">Tables</th></tr></thead><tbody>${rows}</tbody></table></div>${caseDocumentation(item.documentation)}</div></td></tr>`;
  }
  function caseDocumentation(doc){
   if(!doc||!Array.isArray(doc.equations)||!Array.isArray(doc.variables)||!doc.dag)return '';

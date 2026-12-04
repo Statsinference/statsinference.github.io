@@ -21,10 +21,10 @@
   "timing": "Mean seconds per study for point and interval estimation, including bootstrap and excluding model loading and warm-up. IV-PFN uses BF16 with one process on an NVIDIA L4. The forest uses a single-threaded process per core on AMD EPYC 7B13.",
   "notes": [],
   "display_precision": {
-    "bias": 3,
-    "variance": 3,
-    "rmse": 3,
-    "length": 3,
+    "bias": 4,
+    "variance": 4,
+    "rmse": 4,
+    "length": 4,
     "time_s": 3
   },
   "rows": [
@@ -58,10 +58,7 @@
       "coverage": 0.9025,
       "time_s": 179.9,
       "tables": 2000,
-      "approximate_metrics": [],
-      "display_precision": {
-        "time_s": 1
-      }
+      "approximate_metrics": []
     },
     {
       "method": "Linear",
@@ -106,10 +103,7 @@
           ]
         ]
       },
-      "timing": "Reported mean seconds per table.",
-      "display_precision": {
-        "time_s": 1
-      }
+      "timing": "Reported mean seconds per table."
     },
     {
       "method": "XGB-TD",
@@ -158,10 +152,7 @@
           ]
         ]
       },
-      "timing": "Reported mean seconds per table.",
-      "display_precision": {
-        "time_s": 1
-      }
+      "timing": "Reported mean seconds per table."
     },
     {
       "method": "CatBoost-TD",
@@ -210,10 +201,7 @@
           ]
         ]
       },
-      "timing": "Reported mean seconds per table.",
-      "display_precision": {
-        "time_s": 0
-      }
+      "timing": "Reported mean seconds per table."
     }
   ]
 }
