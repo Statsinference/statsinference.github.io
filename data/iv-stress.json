@@ -12,7 +12,7 @@
     "truthNote": "True LATE: 1 in every setting",
     "note": "One data-generating process, 11 settings and 200 paired replications per setting. Each method evaluated the same 2,200 tables; all 11,000 evaluations completed, each with a 95% interval.",
     "summaryNote": "Pooled across all 11 settings. RMSE is computed from pooled squared errors, not the mean of per-setting RMSEs; coverage uses all 2,200 attempted tables per method. The 11 tables within each replication share random numbers; pooled results depend on the mix of settings.",
-    "sourceNote": "Reported results checked 27 November 2026. Source: tabpfn-iv, runs/v3/stress/summary_stress.md. Design: Qiu, Tao and Zhou (2021), Section 6, DGP2 without interaction."
+    "sourceNote": "The reference mechanism follows Qiu, Tao and Zhou (2021), Section 6, DGP2 without interaction."
   },
   "methods": [
     {
