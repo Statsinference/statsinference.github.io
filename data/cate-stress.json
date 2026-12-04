@@ -9,8 +9,7 @@
     "nominalCoverage": 0.95,
     "target": "Population-specific CATE at a fixed query point",
     "note": "200 independent populations; 11 paired settings per population.",
-    "summaryNote": "Metrics are pooled within each checkpoint, then averaged over checkpoints. Coverage counts repeated evaluations; table counts refer to distinct tables.",
-    "sourceNote": "Frozen v7_stress_four design; four DGP families."
+    "summaryNote": "Metrics are pooled within each checkpoint, then averaged over checkpoints. Coverage counts repeated evaluations; table counts refer to distinct tables."
   },
   "methods": [
     {
