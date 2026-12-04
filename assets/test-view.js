@@ -1,16 +1,16 @@
 'use strict';
 // Test-only presentation; original evaluations remain unchanged in data/results.json.
 const DOMAINS = [
- {id:'ate',name:'Average Treatment Effect',desc:'Point estimates and confidence intervals for average treatment effects.'},
- {id:'cate',name:'Conditional Average Treatment Effect',desc:'Inference for conditional treatment effects at specified covariate queries.'},
- {id:'mediation',name:'Causal Mediation Analysis',desc:'Statistical inference for explicitly defined direct, indirect, and mediation targets.'},
- {id:'iv',name:'Instrumental Variables',desc:'Inference with instrumental variables under each task’s stated identification assumptions.'},
- {id:'proximal',name:'Proximal Causal Inference',desc:'Causal inference with proxy variables under each task’s stated assumptions.'},
- {id:'did_sc',name:'Difference-in-Differences',desc:'Inference for difference-in-differences targets.'},
- {id:'nonparametric_regression',name:'Nonparametric Regression',desc:'Point estimates and confidence intervals for specified regression-function queries.'},
- {id:'quantile',name:'Quantile Inference',desc:'Inference for explicitly specified quantile and distributional targets.'},
- {id:'semi_supervised',name:'Semi-Supervised Inference',desc:'Statistical inference using labeled and unlabeled observations.'},
- {id:'missing_data',name:'Missing Data',desc:'Inference under each task’s declared observation and missingness mechanisms.'}
+ {id:'ate',name:'Average Treatment Effect',desc:'The average difference in outcomes under treatment and control across the target population.'},
+ {id:'cate',name:'Conditional Average Treatment Effect',desc:'The average treatment effect for units with a given set of observed characteristics.'},
+ {id:'mediation',name:'Causal Mediation Analysis',desc:'The natural indirect effect measures how the outcome changes on average when the mediator moves from its control value to its treated value, with treatment held at the treated level.'},
+ {id:'iv',name:'Instrumental Variables',desc:'The average treatment effect among units whose treatment status changes in response to the instrument.'},
+ {id:'proximal',name:'Proximal Causal Inference',desc:'The average treatment effect for a given set of observed characteristics, estimated using proxies for unmeasured confounders.'},
+ {id:'did_sc',name:'Difference-in-Differences',desc:'The effect on the treated group, estimated by comparing outcome changes over time with those in a comparison group.'},
+ {id:'nonparametric_regression',name:'Nonparametric Regression',desc:'How the average outcome varies with observed characteristics without assuming a fixed functional form.'},
+ {id:'quantile',name:'Quantile Inference',desc:'An outcome threshold such as the median or 90th percentile for units with a given set of observed characteristics.'},
+ {id:'semi_supervised',name:'Semi-Supervised Inference',desc:'The population mean outcome, estimated using records with measured outcomes and additional records with only covariates.'},
+ {id:'missing_data',name:'Missing Data',desc:'The mean outcome in the full population when some outcomes are missing.'}
 ];
 const BENCHMARK_CARDS={ate:'ate/',cate:'cate/',mediation:'mediation/',iv:'iv/',proximal:'proximal/',did_sc:'did/'};
 const $=s=>document.querySelector(s);
